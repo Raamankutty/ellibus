@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elli Bus - BMTC</title>
+<style>
+  :root {
+    --wa-header: #008069;
+    --wa-accent: #00a884;
+    --wa-bg: #efeae2;
+    --wa-in: #ffffff;
+    --wa-out: #d9fdd3;
+    --wa-text: #111b21;
+    --wa-meta: #667781;
+    --wa-tick: #53bdeb;
+    --wa-panel: #f0f2f5;
+    --wa-border: #e9edef;
+    --verified: #1d9bf0;
+    --gp-blue: #0b57d0;
+    --font: "Segoe UI", Roboto, Helvetica, Arial, system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: var(--font); color: var(--wa-text); }
+  body { background: #d1d7db; height: 100vh; height: 100dvh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+  .phone {
+    position: relative;
+    width: 1080px; height: 1920px;
+    transform-origin: center center;
+    background: var(--wa-bg);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    border-radius: 36px;
+    flex-shrink: 0;
+  }
+  .phone.native { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; transform: none !important; }
+
+  .header {
+    background: var(--wa-header);
+    color: #fff;
+    padding: 28px 36px;
+    display: flex; align-items: center; gap: 22px;
+    flex-shrink: 0;
+  }
+  .back-ico { width: 44px; height: 44px; flex-shrink: 0; }
+  .avatar { width: 104px; height: 104px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: #fff; }
+  .avatar svg { width: 100%; height: 100%; display: block; }
+  .title { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .name-row { display: flex; align-items: center; gap: 12px; font-size: 44px; font-weight: 600; line-height: 1.15; }
+  .verified { width: 36px; height: 36px; flex-shrink: 0; }
+  .status { font-size: 30px; opacity: 0.85; }
+
+  .chat {
+    flex: 1; min-height: 0;
+    overflow-y: auto;
+    padding: 28px 30px;
+    display: flex; flex-direction: column; gap: 14px;
+    background-color: var(--wa-bg);
+    background-image: radial-gradient(rgba(0,0,0,0.035) 1.5px, transparent 1.5px);
+    background-size: 28px 28px;
+    scrollbar-width: none;
+  }
+  .chat::-webkit-scrollbar { display: none; }
+  .row { display: flex; width: 100%; }
+  .row.out { justify-content: flex-end; }
+  .row.in { justify-content: flex-start; }
+
+  .bubble {
+    position: relative;
+    max-width: 82%;
+    padding: 16px 20px 10px;
+    border-radius: 14px;
+    font-size: 34px;
+    line-height: 1.32;
+    box-shadow: 0 1px 1px rgba(11,20,26,0.13);
+    word-wrap: break-word;
+  }
+  .in .bubble { background: var(--wa-in); border-top-left-radius: 0; }
+  .out .bubble { background: var(--wa-out); border-top-right-radius: 0; }
+  .in .bubble::before { content: ""; position: absolute; top: 0; left: -12px; border-top: 14px solid var(--wa-in); border-left: 14px solid transparent; }
+  .out .bubble::after { content: ""; position: absolute; top: 0; right: -12px; border-top: 14px solid var(--wa-out); border-right: 14px solid transparent; }
+  .meta { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 6px; font-size: 24px; color: var(--wa-meta); }
+  .ticks { color: var(--wa-tick); font-size: 26px; letter-spacing: -4px; }
+
+  .bubble strong { font-weight: 700; }
+  .bubble .sub { color: var(--wa-meta); font-size: 28px; }
+  .bubble .total { font-size: 72px; font-weight: 700; color: var(--wa-text); line-height: 1.1; margin: 10px 0 4px; }
+
+  .btn-row { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+  .pill {
+    width: 100%; border-radius: 40px; padding: 22px 20px;
+    font: inherit; font-size: 34px; font-weight: 600; border: 0; cursor: pointer;
+    background: #fff; color: var(--wa-header); box-shadow: inset 0 0 0 2px var(--wa-header);
+  }
+  .pill.primary { background: var(--wa-accent); color: #fff; box-shadow: none; }
+  .pill:disabled { opacity: 0.5; cursor: default; }
+
+  .typing { display: inline-flex; gap: 8px; padding: 8px 4px; }
+  .typing span { width: 12px; height: 12px; border-radius: 50%; background: var(--wa-meta); animation: blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100% { opacity: 0.2 } 40% { opacity: 1 } }
+
+  .ticket { background: #f7fbf5; border: 2px dashed #b7d9b0; border-radius: 12px; padding: 20px; margin-top: 14px; font-size: 30px; line-height: 1.5; }
+  .ticket .code { font-weight: 700; font-size: 44px; letter-spacing: 2px; margin: 4px 0 10px; }
+  .leg { padding: 10px 0; border-top: 1px solid #d5e6cf; }
+
+  .suggest { background: var(--wa-panel); border-top: 2px solid var(--wa-border); max-height: 44%; overflow-y: auto; flex-shrink: 0; }
+  .suggest[hidden] { display: none; }
+  .sug-label { padding: 18px 30px 8px; font-size: 26px; color: var(--wa-meta); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  .sug {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    width: 100%; padding: 22px 30px; background: #fff; border: 0; border-bottom: 1px solid var(--wa-border);
+    font: inherit; font-size: 32px; text-align: left; color: var(--wa-text); cursor: pointer;
+  }
+  .sug:active { background: #f5f6f6; }
+  .sug .sug-name { flex: 1; min-width: 0; }
+  .sug small { color: var(--wa-meta); font-size: 24px; white-space: nowrap; }
+  .sug-empty { padding: 30px; font-size: 30px; color: var(--wa-meta); background: #fff; }
+
+  .input-bar { background: var(--wa-panel); padding: 18px 22px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+  .field { flex: 1; background: #fff; border-radius: 40px; padding: 0 30px; height: 96px; display: flex; align-items: center; }
+  .field input { width: 100%; border: 0; outline: none; background: transparent; font: inherit; font-size: 34px; color: var(--wa-text); }
+  .field input::placeholder { color: var(--wa-meta); }
+  .field input:disabled { color: var(--wa-meta); }
+  .send { width: 96px; height: 96px; border-radius: 50%; background: var(--wa-accent); border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .send:disabled { opacity: 0.5; cursor: default; }
+  .send svg { width: 46px; height: 46px; }
+
+  .gp-notif {
+    position: absolute; top: 24px; left: 24px; right: 24px; z-index: 50;
+    background: #fff; border-radius: 28px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    padding: 26px 28px; display: flex; align-items: center; gap: 24px; cursor: pointer;
+    transform: translateY(-160%); transition: transform 0.45s cubic-bezier(.2,.8,.2,1);
+  }
+  .gp-notif.show { transform: translateY(0); }
+  .gp-notif .gp-ico { width: 96px; height: 96px; flex-shrink: 0; border-radius: 22px; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px var(--wa-border); }
+  .gp-notif .gp-ico img { width: 80px; height: 80px; object-fit: contain; }
+  .gp-notif .gp-text { flex: 1; min-width: 0; }
+  .gp-notif .gp-app { font-size: 26px; color: var(--wa-meta); display: flex; justify-content: space-between; }
+  .gp-notif .gp-title { font-size: 34px; font-weight: 600; color: #202124; margin-top: 6px; line-height: 1.25; }
+  .gp-notif .gp-sub { font-size: 26px; color: #5f6368; margin-top: 6px; }
+
+  .gp-screen { position: absolute; inset: 0; z-index: 60; background: #fff; color: #202124; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.35s ease; }
+  .gp-screen.show { transform: translateX(0); }
+  .gp-top { display: flex; align-items: center; gap: 22px; padding: 28px 32px; flex-shrink: 0; }
+  .gp-back { width: 64px; height: 64px; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .gp-back svg { width: 48px; height: 48px; }
+  .gp-head { font-size: 34px; font-weight: 500; color: #202124; }
+  .gp-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 40px 48px 20px; text-align: center; }
+  .gp-payee-avatar { width: 150px; height: 150px; border-radius: 50%; background: #34a853; color: #fff; font-size: 70px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+  .gp-payee { font-size: 40px; font-weight: 500; margin-top: 26px; }
+  .gp-upi { font-size: 28px; color: #5f6368; margin-top: 8px; }
+  .gp-amount { font-size: 150px; font-weight: 500; margin-top: 56px; letter-spacing: -2px; }
+  .gp-note { font-size: 28px; color: #5f6368; margin-top: 16px; }
+  .gp-footer { padding: 28px 40px calc(36px + env(safe-area-inset-bottom, 0px)); flex-shrink: 0; border-top: 1px solid #e8eaed; }
+  .gp-pay-btn { width: 100%; height: 124px; border: 0; border-radius: 62px; background: var(--gp-blue); color: #fff; font: inherit; font-size: 40px; font-weight: 600; cursor: pointer; }
+
+  .pin-body { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 30px 40px 20px; }
+  .pin-title { font-size: 40px; font-weight: 600; text-align: center; margin-top: 10px; }
+  .pin-sub { font-size: 28px; color: #5f6368; margin-top: 12px; text-align: center; }
+  .dots { display: flex; gap: 40px; margin: 60px 0; }
+  .dot { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #202124; }
+  .dot.on { background: #202124; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; width: 100%; max-width: 760px; }
+  .key { height: 128px; border-radius: 28px; border: 2px solid #202124; background: #fff; color: #111; font: inherit; font-size: 52px; font-weight: 600; cursor: pointer; }
+  .key:active { background: #e8eaed; }
+  .key.empty { visibility: hidden; }
+  .key.del { font-size: 40px; border-color: #5f6368; color: #202124; }
+
+  .proc { position: absolute; inset: 0; z-index: 70; background: rgba(255,255,255,0.97); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 36px; text-align: center; padding: 40px; }
+  .proc.show { display: flex; }
+  .spinner { width: 130px; height: 130px; border-radius: 50%; border: 12px solid #dadce0; border-top-color: var(--gp-blue); animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .done-check { width: 130px; height: 130px; border-radius: 50%; background: #34a853; color: #fff; font-size: 80px; display: none; align-items: center; justify-content: center; }
+  .proc-text { font-size: 42px; font-weight: 500; color: #202124; }
+  .proc-sub { font-size: 28px; color: #5f6368; }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+
+  <div class="header">
+    <svg class="back-ico" viewBox="0 0 24 24"><path fill="#fff" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>
+    <div class="avatar" aria-label="Elli Bus profile picture">
+      <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="120" fill="#ffffff"/>
+        <rect x="18" y="26" width="84" height="64" rx="12" fill="#0b57d0"/>
+        <rect x="26" y="36" width="68" height="26" rx="5" fill="#ffffff"/>
+        <rect x="26" y="68" width="68" height="6" rx="3" fill="#ffffff" opacity="0.6"/>
+        <rect x="18" y="26" width="84" height="6" rx="3" fill="#00a884"/>
+        <circle cx="36" cy="94" r="9" fill="#111b21"/>
+        <circle cx="84" cy="94" r="9" fill="#111b21"/>
+      </svg>
+    </div>
+    <div class="title">
+      <div class="name-row">
+        Elli Bus
+        <svg class="verified" viewBox="0 0 24 24" aria-label="Verified">
+          <path fill="#1d9bf0" d="M12 1l2.6 2.1 3.3-.4 1.1 3.1 3 1.6-.5 3.3L23 14l-2.2 2.5.5 3.3-3 1.6-1.1 3.1-3.3-.4L12 23l-2.6-2.1-3.3.4-1.1-3.1-3-1.6.5-3.3L1 10l2.2-2.5-.5-3.3 3-1.6 1.1-3.1 3.3.4z"/>
+          <path fill="#ffffff" d="M10.2 15.6l-3-3 1-1 2 2 4.6-4.6 1 1z"/>
+        </svg>
+      </div>
+      <div class="status">online</div>
+    </div>
+  </div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="suggest" id="suggest" hidden></div>
+
+  <div class="input-bar">
+    <div class="field"><input id="input" type="text" placeholder="Message" autocomplete="off" disabled /></div>
+    <button class="send" id="send" aria-label="Send" disabled>
+      <svg viewBox="0 0 24 24"><path fill="#fff" d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+  <div class="gp-notif" id="notif">
+    <div class="gp-ico" id="notifIco"></div>
+    <div class="gp-text">
+      <div class="gp-app"><span>Google Pay</span><span id="notifTime"></span></div>
+      <div class="gp-title">BMTC Elli Bus has requested <span id="notifAmt"></span></div>
+      <div class="gp-sub">Tap to open and pay</div>
+    </div>
+  </div>
+
+  <div class="gp-screen" id="gpay">
+    <div class="gp-top">
+      <button class="gp-back" id="gpBack" aria-label="Back">
+        <svg viewBox="0 0 24 24"><path fill="#202124" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>
+      </button>
+      <div class="gp-head">Pay BMTC Elli Bus</div>
+    </div>
+    <div class="gp-body">
+      <div class="gp-payee-avatar">E</div>
+      <div class="gp-payee">BMTC Elli Bus</div>
+      <div class="gp-upi">bmtc.elli@upi</div>
+      <div class="gp-amount" id="gpAmount">₹0</div>
+      <div class="gp-note" id="gpNote">Bus fare · BMTC</div>
+    </div>
+    <div class="gp-footer">
+      <button class="gp-pay-btn" id="gpPay">Pay</button>
+    </div>
+  </div>
+
+  <div class="gp-screen" id="pin">
+    <div class="gp-top">
+      <button class="gp-back" id="pinBack" aria-label="Back">
+        <svg viewBox="0 0 24 24"><path fill="#202124" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>
+      </button>
+      <div class="gp-head">UPI PIN</div>
+    </div>
+    <div class="pin-body">
+      <div class="pin-title">Enter your UPI PIN</div>
+      <div class="pin-sub" id="pinSub">to pay ₹0 to BMTC Elli Bus</div>
+      <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      <div class="keypad" id="keypad"></div>
+    </div>
+    <div class="proc" id="proc">
+      <div class="spinner" id="spinner"></div>
+      <div class="done-check" id="doneCheck">✓</div>
+      <div class="proc-text" id="procText">Processing payment…</div>
+      <div class="proc-sub" id="procSub">Please wait</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const RAW = `315B|Narayanapura, KG road, Richmond road|17
+212D|Agara, Banashankari, Sarakki, Konanankunte|11
+359A|Adigondanahalli, Bommanahalli|15
+364F|Arekere, Jayadeva, Bannerghatta road|15
+271A|Abbigere, Central, Malleshwaram, Tata Institute|22
+165C|Adugodi, Hosur road, Wilson Garden, KH road|14
+165E|Adugodi Police Quarters|14
+369F|AECS Dental College|15
+333B|AECS Layout, Richmond Road|17
+348F|Agara, KG road, JC road, Lalbagh main gate, Dairy circle|15
+333J|Airport, Richmond, Mayohall, Rajeshwari|17
+290D|Ambedkar College, KG road, Cantonment Railway Station|19
+333K|Ambedkar Nagar, Richmond road, MG road|17
+319J|Ambedkar Nagar, Richmond road, MG road|17
+115|Ananda Nagar, RT Nagar, Matadahalli, KG road|25
+356D|Anantha Nagar, JC road, St. Johns, Dairy circle, Jayadeva|15
+402F|Ananthapura, Anandarao circle, Shivananda|23
+263F|Andrahalli, Central, Malleshwaram, Tata Institute|20
+215N|Anjanapura, KG road, NR road, HB Samaja|12
+240B|Annpoorneshwari Nagar, Magadi road|4
+246|Annpoorneshwari Nagar, Magadi road|4
+290P|Arabic College, KG road, Vidhanasoudha|19
+360B|Attibele, JC road, Lalbagh main gate, Dairy|15
+402C|Attur, Anandarao circle, Shivananda, Bellery road|23
+36A|Avalahalli BDA park, NR road, KG road|10
+245K|Averahalli, Magadi road, Prasanna, Dasarahalli|4
+334C|B Nagasandra, KG road, Airport road, Mayohall|17
+302A|Babasab Palya, KG road, Vidhanasoudha|19
+250C|Bagalagunte, Central, Malleshwaram, Yeshwanthpur|20
+323K|Bagur, Richmond road, Mayohall, Command Hospital|17
+210X|Bendre Nagar, ISRO layout|11
+365|Bannerghatta, Arehere, Gottigere|15
+250H|BonMill, Jalahalli cross, Dasarahalli|20
+225G|Bangarappa Nagar, Mysore road|19A
+226N|Bidadi, Kengeri, Kumbalagodu|19A
+322A|Byalahalli, MG road|17
+296B|Brindavan Nagar|19
+25C|Balaji Nagar, Carmel Convent|13
+300B|Banasawadi, KG road, Vidhana Soudha|19
+12A|Banashankari 2nd Stage|11
+43E|Banashankari 3rd Stage 2ph|9
+12E|Banashankari Bus Stand|11
+239C|Bangalore Children's Hospital, Magadi road|19A
+57A|Bapuji Nagar, Mysore road, Ram Mandir|19A
+314N|Basava Nagar, Mayohall, Ulsoor, CMH road|18
+314T|Basava Nagar, Mayohall, Ulsoor, CMH road|18
+333C|Basava Nagar, Mayohall, Airport Road|17
+88|Basaveshwara Nagar, Sujatha, Ram Mandir|5
+88A|Basaveshwara Nagar 3rd Stage, Sujatha|5
+61C|BCC layout, Vijay nagar, RNR 6th Block, Sujatha|3
+221G|Bedi Karmikara Badavane|19A
+215E|Bireshwara Nagar, KG Road, Lalbagh road|12
+281F|Begur, Ananda rao circle, Shivananda|23
+343E|Begur, Lalbagh road, St. Johns, Hosur|15
+341D|Bellandur, KG road, Lalbagh road, St. Johns, Hosur|15
+329H|Bellikere, Richmond road, Mayohall, Airport road|17
+225C|BEML 5th Phase, Goodshed, Royan circle|19A
+225H|BEML 5th Phase, Goodshed, Royan circle|19A
+380M|Bendiganahalli, KG road, Richmond road|17
+241D|Barath nagar 2nd stage, Magadi road|4
+96F|Bhimjyoti Nagar, Modi Hospital, Central|5
+279E|Bhoopasandra, ananda rao circle, Shivananda|23
+45B|Bhuvaneshwari Nagar, Hosakerhalli cross|9
+210R|Basikpura, KG road, NR road, HB samaja, MM Industries|12
+365D|Bilavaradahalli, KG road, Mission road, Dairy|15
+294|Bilesevale, KG road, Vidhana soudha, Cantonment Railway Station|23
+294E|Bilesevale, KG road, Vidhana soudha, Cantonment Railway Station|19
+305P|Bommana bande, KG road, Richmond road|17
+316B|Boodigere, KG road, Richmond road, Mayohall|17
+49|Brindavannagar, Vittal Nagar, Ram Mandir|9
+252G|Byadarahalli, Central, Malleshwaram, Tata Inst|20
+26|Byrasandra, Ashoka Piller, Siddapura|14
+314G|Byrasandra, Richmond road, Mayohall|18
+347F|Central jail, JC road, Lalbagh, Dairy|15
+61A|Chandra layout, Incometax layout|3
+61J|Chandra Layout 1st Stage, Chandra layout|3
+210Y|Chandra Nagar, KG road, NR road, HB samaja|12
+305D|Channasandra, KG road, Richmond road, Mayohall|17
+316F|Cheemasandra, KG road, Richmond road, Mayohall|17
+45E|Chennannanakare Achukattu|9
+365K|Chettekere Palya, KG road, Mission road, KH road|15
+250P|Chikka Banavara, Central, Malleshwaram|20
+284F|Chikka Bommasandra, Anandrao circle|23
+239G|Chikka kammanahalli, KG road, Mission road|15
+210J|Chikkalasandra, KG road, NR road, HB Samaja|12
+119A|Chinnapa garden, KG road, Tel Exchange|25
+124|Chinnapa garden, CQAL, Borebank|19
+333D|Chinnappanahalli, KG road, Richmond road|17
+287E|Chola Nayakanahalli, Anandrao circle|23
+99E|Chowdeshwari, JP nagar bus station|21
+293H|Dasanayakanahalli, Cantonment Railway station|19
+306D|Devanagundi, KG road, Richmond road, Mayohall|17
+298M|Devanahalli, Anandrao circle, Shivananda|23
+364B|Devara Chikkanahalli, KG road, JC road|15
+315Q|Devasandra, KG road, Richmond road, Mayohall|17
+365Q|Devasandra, KG road, Mission road, KH road, Dairy|15
+235B|Dodda Basthi, ORR, Nagarbhavi circle|19A
+263H|Dodda Bidarakal, Central, Malleshwaram|20
+295A|Dodda Gubbi, NR road, KG road, Vidhana Soudha|19
+333F|Dodda Nekkundi, KG road, Richmond road|17
+346N|Dodda Toogur, KG road, JC road, Dairy|15
+285M|Doddaballapura, Anandarao circle|23
+131F|Domlur bus station, 100 ft road Indiranagar, Ulsoor|18
+131|Domlur bus station, 100 ft road Indiranagar, Ulsoor|18
+314E|DRDO Township, KG road|18
+215D|Eshwara layout, KG road, lalbagh road|12
+146E|Ejipura, Vannerpet, Austin Town, Philomina|16
+356C|Electronic City, KG road, lalbagh road|15
+2B|Eliyas Nagar, JP nagar 15th Cross, SSMRV, Tel Exchange|11
+80G|Freedom Fighters colony|6
+165B|Gajendra Nagar, Hosur road|14
+320B|Gandhi Pura, KH road, Richmond road, mayohall|17
+30C|Ganga Nagar, KG road, Tel exchange, Carmel college|25
+108B|Ganga Nagar, KG road, Tel exchange, Carmel college|25
+59D|Gangondanahalli|3
+89B|Gangondanahalli|1
+263G|Gangondanahalli, Central, Malleshwaram|20
+250S|Geleyarabalaga, Central, Malleshwaram|20
+243F|Gidadakonahalli, Magadi|4
+365N|Giddenahalli, KG road, Mission road, KH road|15
+36B|Giri nagar 2nd Stage, Giri Nagar|10
+36E|Giri Nagar circle, Muneshwara Blk|10
+277|GKVK, Anandrao circle, Shivananda, Bellary road|23
+61F|GWK layout, Vijaya Nagar, Rajajinagar 6th Block|3
+80C|Goraguntepalya, Mahalakshmi layout|6
+235C|Government press, University, Mudalapalya|19A
+327D|Gunjur, KG road, Richmond road, Mayohall|17
+241J|Gollarahatti, Magadi road, Dasarahalli|4
+304K|Garudachar Palya, Tin factory|17
+226A|Hampapura, Royan Circle, Mysore road|19A
+351J|Handenahalli, KG road, JC road, Lalbagh road|15
+360J|Handenahalli, KG road, JC road, Lalbagh road|15
+365A|Haragadde, KG road, Mission road, KH road, Dairy circle|15
+341E|Haralur, Lalbagh road, Lalbagh main gate|15
+304H|Horahalli, Richmond road, Mayohall|17
+325A|Horahalli, Richmond road, Mayohall|17
+349J|Horahalli, JC road, Lalbagh main gate|17
+415A|HBR layout 2nd stage, KG road, Telephone exchange|25
+296T|HBR layout 1st Block, KG road|19
+356E|Heelalige, KG road, JC road, Lalbagh road, Dairy|15
+352A|Henngra, KG road, JC road, Lalbagh road, Dairy|15
+253J|Hesaraghatta, Central, Malleshwaram, Tata Institute|20
+248J|Hesaraghatta Vinayaka Nagar|20
+296J|HBR 1st stage, Indian express|19
+369G|Hammadevanahalli|15
+355C|Hebbagodi, Nimhans, Madivala|15
+304B|Hoodi, Richmond road, Mayohall, Ulsoor, MG road|17
+305F|Hoodi, Richmond road, Mayohall, Ulsoor, MG road|17
+303D|Horamavu road, NR road, KG road|19
+43C|Hosakerehalli, Sita circle, Hanumanth Nagar|9
+43B|Hosakerehalli, Hosakerehalli Cross, Sita circle|9
+317A|Hosakote, Richmond road, Mayohall|17
+348G|Hosapalya, JC road, Lalbagh road|15
+315Y|Hoysala Nagar, KG road, Richmond road|17
+340A|HSR layout sector -2, KG road, lalbagh road|15
+348J|HSR Lyt BDA Complex, KG road|15
+345A|Hulimangala, KG road, JC road, lalbagh road|15
+369C|Hulimavu, KG road, Mission road, KH road|15
+343A|Hullahalli, KG road, JC road, lalbagh road|15
+221F|Hunasemarada palya, KG road, NR road|19A
+255D|Huskur Central, Malleshwaram, Tata Institute|20
+349C|Huskur, KG road, JC road, Lalbagh road, Dairy|15
+250H|IAF Chinmai hills, Central|20
+136|Indiranagar ESI, KG road|18
+78A|ISKON, Rajajinagar 1st Block, Rajajinagar ESI, Ram Mandir|6
+210A|ISRO lyt, KG road, NR road, HB Samaja, MMI|12
+275C|ISRO quarters, Central Malleshwaram|22
+300C|ITI Colony, KG road, Vidhana Soudha|19
+304A|ITPL, MG road, KR Puram, Tin Factory|17
+244F|ITI lyt, Magadi road, Kamakshipalya|4
+45D|Ittamadu AGS lyt, Ittamadu|9
+333A|Jagadesh Nagar, Richmond road, HAL|17
+56|Jagajeevanram Nagar, JJ Nagar|19A
+317L|Jangamakote, KG road, Richmond road, Mayohall|17
+80F|Jai Bhuvneshwari nagar, RK nagar|6
+80B|Jai Maruthi Nagar|6
+168E|JaiBheema Nagar, Tavarekere, Dairy|14
+271D|Jalahalli, Central, Malleshwaram, Tata Institute|22
+273C|Jalahalli Cross, Central, Malleshwaram|22
+271|Jalahalli East, DRDO 2nd phase|22
+215H|Jambusavari Dinne, lalbagh|12
+245G|Janapriya Township, Magadi road|4
+18|Jayanagar 9th Block, 18th main, Jayanagar 3rd block|13
+22|Jayanagar LIC Colony, Byrasandra|13
+303A|Jayanthi Nagar, Vidhana Soudha, GPO|19
+126|Jeevanahalli, Coles Park|19
+138D|Jeevanbima Nagar, Ulsoor, Mg road|18
+15H|JHBCS lyt, JHBCS cross|12
+359A|Jigala, JC road, Lalbagh road, Lalbagh main gate|15
+365J|Jigani, KG road, Mission road, KH road, Wilson garden, Dairy|15
+235|Jnanabharathi university, Mudalapalya|19A
+258W|Jodi Thimmasandra, central|20
+2A|JP nagar 1st phase, Oxford college, Telephone Exchange|11
+25E|JP nagar 3rd phase, JP nagar 15th cross, Water tank|13
+215M|JP nagar 5th phase, KG road, lalbagh road|12
+2E|JP nagar 6th phase, JP nagar 15th cross, SSMRV|11
+284C|Judicial lyt, Anandrao circle, Shivananda|23
+294B|Jyothi Nagar, KG road, Vidhanasoudha, Cantonment Railway Station|19
+292C|K. Narayanapura, KG road, Vidhana Soudha|19
+296N|Kaduagrahara, KG road, Vidhana Soudha|19
+12D|Kadirenahalli Park, Kadirenahalli Cross|11
+315V|Kadugodi, KG road, Richmond road, Mayohall|17
+319C|Kadugodi, KG road, Richmond road, Mayohall|17
+333E|Kadugodi, KG road, Richmond road, Mayohall|17
+335E|Kadugodi, KG road, Richmond road, Mayohall|17
+211F|Kaggalipura, KG road, NR road, HB samaja|12
+371D|Kaggalipura, KG road, Mission road, KH road|15
+380|Kolathur, NR road, Richmond road, Mayohall|17
+36F|Kalidas Lyt, Muneshwara block|10
+315D|Kalkere, KG road, Richmond, Mayohall, Ulsoor|17
+296C|Kalyana nagar, KG road, Vidhana Soudha|19
+302F|Kalyana Nagar, Vidhana Soudha, Cantonment railway Station|19
+284J|Kamakshi lyt, Anandrao circle, Shivananda|23
+242A|Kamakshipalya, Magadi road|4
+96C|Kamala Nagar, Sujatha, Ram Mandir|5
+96D|Kamala Nagar, Central, Devaiah park, Modi Hospital|5
+96E|Kamala nagar, BEML lyt|5
+381E|Kambali Pura, KG road, Richmond road, Mayohall|17
+253G|Kanaswadi, NR road, KG road, Central, Tata Institute|20
+317P|Kannamangala, MG road, Hosakote|17
+210W|Karishma Hills, KG road, NR road, RK Ashram|12
+316J|Kattu Gollahalli, KG road, Richmond road|17
+111D|Kaval Byrasandra, Ambedkar College|25
+89A|Kaveri Nagar, Kuruvarahalli, Modi Hospital|7
+336B|Kempapura, KG road, Richmond road, Mayohall|17
+71|Kempegowda bus station (Majestic), Central|6
+82|Kempegowda bus station (Majestic), Central|21
+82A|Kempegowda bus station (Majestic), Central|21
+96|Kempegowda bus station (Majestic), Central|5
+96A|Kempegowda bus station (Majestic), Sujatha|5
+162|Kempegowda bus station (Majestic), KG road|14
+162A|Kempegowda bus station (Majestic), KG road|13
+162B|Kempegowda Bus Station, KG road|14
+162C|Kempegowda Bus Station, KG road|14
+238H|Kempegowda Bus Station, Sujatha|4
+264|Kempegowda Bus Station, Central|7
+264A|Kempegowda Bus Station, Central|22
+265|Kempegowda Bus Station, Central|4
+265A|Kempegowda Bus Station, Magadi road|20
+275A|Kempegowda Bus Station, Central|22
+275B|Kempegowda Bus Station, Magadi road|22
+405|Kempegowda Bus Station, Goods Shed|19A
+35|Kempegowda Nagar Swimming pool|20
+241B|Kenchanapura, Magadi road|4
+364G|Kenchanahalli, KG road, JC road, lalbagh road|15
+171C|Kendrya Sadana, BDA Complex, Mission road|14
+222F|Kengeri KHB Quarters, Goods Shed, RN circle|19A
+222A|Kengeri Satellite Town, Goods Shed, RN circle|19A
+317Z|Khaji Hosahalli, KG road, Richmond road, Mayohall|15
+86|KHB Colony, Magadi road, Rajajinagar 6th block|14
+403A|KHB quarters, Sujatha, Rajajinagar 6th block|19A
+315T|Kittaganur, KG road, Richmond road, Mayohall|17
+245J|Kittanahalli, magadi road|4
+288D|Kodigehalli, Anandrao circle, Shivananda circle|23
+288G|Kodihalli canara bank, Shivananda, Bellary road|23
+215K|Konanakunte, KG road, NR road, HB Samaja|12
+365C|Koppa, KG road, Mission road, KH road, wilson garden|15
+305E|Koraluru|17
+333B|Kundanahalli, Manipal, Murugeshpalya|17
+323J|Kuthaganahalli|17
+306K|KD Hosahalli, MG road, Residency road|13
+171G|Koramangla, Koramangla BDA Complex|14
+171B|Koramangla 8th block|14
+146A|Koramangla Housing Complex|16
+171H|Koramangla Housing Complex|14
+215J|Kothanoor, KG road, NR road, HB Samaja, MM Industries|12
+310|KR Puram, KG road, Richmond road, Mayohall|17
+315|KR Puram, KG road, Richmond road, Mayohall|17
+315K|KR Puram, KG road, Richmond road, Mayohall|17
+215L|Krishna Layout, KG road, NR road, HB Samaja|12
+315C|Krishnaiahana Palya, KG road, Richmond road|17
+347B|Kudlu, KG road, JC road, lalbagh road, Hosur road|15
+210U|Kumaraswamy Layout, KG road, NR road|12
+15C|Kumaraswamy Layout, KG road, Lalbagh|12
+15E|Kumaraswamy Layout, KG road, MM Industries|12
+15G|Kumaraswamy Layout 2nd Stage|12
+335D|Kundanahalli, KR road, Richmond road, Mayohall|17
+89E|Kubarahalli, GD Naidu Hall, Rajajinagar 1st block, ESI|7
+271B|Kuvenpu Nagar 2nd Phase, Central|22
+25A|Kuvenpu Nagar (BTM layout), Jayadeva, JC road|13
+25F|Kuvenpu Nagar (BTM layout) EWS Colony, Jayadeva|13
+25B|Kuvenpu Nagar (BTM layout) south, Jayadeva|13
+252E|Laggere, Malleshwaram, Tata Institute, Tumkur road|20
+98E|Lakshmidevi Nagar, sanjay gandhi Nagar|21
+81|Lakshmi Narayanapura, Prakash Nagar|21
+335F|LB Sastri Nagar, Richmond road|17
+129C|Legislators Home, Vidhanasoudha|19
+302K|Lingarajapura, Vidhana Soudha, Cantonment railway station|19
+276C|Lottegollahalli, Central, Malleshwaram|22
+98G|Lottegollahalli Railway Colony, Central|22
+415A|LR Bande|24
+226P|M Karenahalli, Goods Shed, Mysore road|19A
+357A|Madivala, JC road, Hosur road|15
+252C|Machohalli, Central, Malleshwaram, Tata Institute|20
+80|Mahalakshmi Layout, Balaji temple, ESI|6
+244K|Malgala, Sujatha, Rajajinagar 6th block, magadi road|4
+316G|Mandoor, MG road, Richmond road, Mayohall|17
+348A|Mangammana Palya, KG road, lalbagh|15
+257C|Manjunatha Nagar, Central, Malleshwaram|20
+266H|Marasandra, Central, Malleshwaram|22
+354C|Marasoor, KR road, JC road, Lalbagh|15
+333|Marthahalli, KG road, Richmond road, Lalbagh|17
+333R|Marthahalli Bridge, Richmond road, Mayohall|17
+61H|Marenahalli, Vijay Nagar, Magadi road|3
+365B|Malenallasandra|15
+57B|MCTC Mysore road bus station|19A
+273B|Medarahalli, Central, Malleshwaram, Tata Institute|22
+15L|Meenaz Nagar, JHBCS Cross, Kadirenahalli Cross|12
+280K|Meetagangahalli, Anandrao circle, Shivananda|23
+250M|MEI layout, Central, Malleshwaram, Tata Institute|20
+290J|Mestri palya, Vidhana Soudha|19
+369H|Mico Shramajivi Colony, KG road|15
+364A|Mico Shramajivi Colony, KG road|15
+99B|Mohan Kumar nagar, Yeshwantpur main road|22
+333H|Mune Kolalu, Richmond road, Mayohall|17
+36D|Muneshwara nagar, Muneshwara block|10
+43C|Muneshwara Nagar, Disoza nagar|9
+256C|Muniswamappa layout, Central|20
+271K|Muthyala Nagar, Central, Malleshwaram|22
+329L|Muttasandra|15
+43|Mysore bank colony, Ashram|9
+405B|Nagadevanahalli, Magadi road, Outer Ring road|4
+238A|Nagarabhavi, Mudalapalya, Prasanth nagar|4
+244C|Nagarbhavi 10th block, Sujatha, Rajajinagar 6th block|4
+238C|Nagesha Nagenahalli, Cantonment railway station|19
+292B|Nagashettihalli, Anandrao circle, Shivananda|23
+315N|Nagondanahalli, KG road, Richmond road|17
+320A|Nagondanahalli, KG road, Richmond road|17
+210Z|Naidu layout, KG road, NR road, HB Samaja|12
+80D|Nandini layout, Balaji temple, Rajajinagar 1st block, ESI hospital|6
+351A|Narayana Ghatta, JC road, Lalbagh road|15
+365|Bannerghatta National park, KG road, Mission road, KH road|15
+145|Neelasandra, Philomina|16
+258B|Nelamangala, Central, Malleswaram, Tata institute|20
+258C|Nelamangala, Central, Malleswaram, Tata institute|20
+406|Nelamangala, Anandrao circle, Shivananda|23
+333G|Nellurhalli, KG road, Richmond road, Mayohall|17
+323F|Nerige, KG road, Richmond road, Mayohall, Old Airport road|17
+31|NR Colony, Nettakallappa circle, Ramkrishna Ashram|8
+321D|Nakote, MG road|17
+238|Nrupathunga Nagar, Mudalapalya|19A
+364F|Nyanappanahalli, KG road, JC road|15
+122|Old Byappanahalli, Byappanahalli, Mosque road|19
+168F|Old Gurappanapalya, Gurappanapalya|14
+12B|Padmanabhanagar, Banashankari 2nd stage, Nanda talkies|11
+12C|Padmanabhanagar, Mini Zoo, MM Industries|11
+235E|Papareddy Palya, NR road, Royan circle|19A
+279K|Patelappa Layout, Anandrao circle, Shivananda|23
+271K|Pattabhinagar, Malleshwaram, Mathikere|22
+319G|Parrandur Agrahara, NR road, Richmond|17
+252|Peenya 2nd stage, NR road, KG road, Central|20
+252F|Peenya 2nd stage, Sujatha, Ram mandir, ESI|7
+261|Peenya 2nd stage, Bashyam nagar, Milk Colony|20
+273D|Peenya 2nd stage, Central, Malleshwaram|22
+305Q|Picha Guntara Halli, KG road, Richmond road|17
+85|Prakash Nagar, Central, Deviah Park|21
+383A|Pujena Agrahara, Richmond|17
+78|Rajaji Nagar 1st block, ESI, Sujatha|6
+252D|Rajani farm, Central, Malleshwaram, IISC (Tata Institute)|20
+251B|Rajanukunte, Central, Malleshwaram|20
+252H|Rajiv Gandhi Nagar, Sujatha, Ram mandir|7
+98B|Rajmahal Vilas 2nd stage|22
+269|Ramachandrapura, KG road, Central|22
+315L|Ramamurthy Nagar, KG road, Richmond road, Ulsoor|17
+370E|Ramanayakana Doddi, KG road|15
+235D|Ramasandra, Outer ring road, Nagarbhavi circle, Mudalapalya|4
+315J|Rampura, KG road, Richmond, Mayohall, Ulsoor|17
+353|Ramkrishnapura|15
+346E|Rayasandra|17
+250L|Ravindra Nagar, Central, Malleshwaram, IISC (Tata Institute)|20
+291H|RK Hegde Nagar, Vidhana Soudha|19
+104|Sadashiva Nagar, Vyalikaval, Central|24
+288F|Shankara Nagar, Anandrao circle, Shivananda|23
+365B|Sakalwara, KG road, Mission road, KH road, Wilson garden|15
+61B|Saraswathi Nagar, Prasanth nagar, Vijay nagar|3
+342F|Sarjapur, KG road, Lalbagh road, Lalbagh main gate|15
+315F|Seegehalli, KG road, Richmond road, Mayohall, Ulsoor|17
+333N|Seetharam Palya, KG road, Richmond road|17
+225J|Shakthi Hill Resorts, Goods Shed, Royan circle|19A
+80E|Shankar nagar, Mahalakshmi layout, Balaji temple|6
+96G|Shankar nagar bus station, Kamala nagar|5
+315P|Shanthi layout, KG road, Richmond road, mayohall|17
+369D|Shanthiniketan layout, KG road, Mission road|15
+365E|Shanubhoganahalli, KG road, Mission road|15
+146B|Shinivagilu, Ejipura, Vannarpet, Austin town|16
+129|Shivajinagar bus station, GPO, KG road|19
+316M|Singahalli, KG road, Richmond road, Mayohall, Ulsoor|17
+271C|Singapura, Central, Malleshwaram, IISC (Tata Institute)|22
+211B|Somanahalli, KG road, NR road, HB Samaja|12
+271G|Somashettahalli, Central, Malleshwaram|22
+347E|Somasundara Palya, KG road, JC road|15
+305S|Soukya Hospital, KG road, Richmond road|17
+235F|Sports Authority of India (SAI)|19A
+36|Srinagar, Hanumanth Nagar, Sajjan rao circle|10
+215G|Sreenivagilu, KG road, NR road, HB Samaja|12
+343C|Sriram Nagar, KG road, JC road, Lalbagh road|15
+335A|Sri Sathya Sai Hospital, KG road|17
+246B|Sri Gandada kaval, Magadi road|4
+237A|Srinivasa Nagar, Prasanth Nagar, Vijay nagar|4
+355A|Srirampura, KG road, JC road, Lalbagh road, Dairy circle|15
+315A|Suddaguntepalya, KG road, Richmond road|17
+298N|Sulebele, Anandrao circle, Shivananda, Bellary circle|23
+235D|Sulikere|19
+114C|Sultan palya, Dinnur road, RT nagar|25
+240D|Sunkada Katte, Magadi road|4
+242C|Sunkada Katte, Magadi road|4
+80G|Swathantra Yodhara Nagar|7
+335B|Sathya Sai Baba Hospital|17
+346|Shikari palya|15
+315C|Sadananda Nagar|17
+305M|Tarabanahalli, KG road, Richmond road, Mayohall|17
+279C|Tata Nagar, Anandrao circle, Shivananda, Bellary road|23
+356A|Tattanahalli, KG road, JC road, Lalbagh road, Dairy circle|15
+25J|Tavarekere, Jayadeva Hospital, Carmel convent|13
+168D|Tavarekere, Dairy circle, Wilson garden, Lalbagh|14
+242B|Tavarekere, Magadi road|4
+348K|Teacher's colony, KG road, JC road, Lalbagh road|15
+87J|Telecom layout, Hampi nagar, Pipeline road, magadi road|1
+290M|Telecom Layout, Kg road, Vidhana Soudha|23
+301F|Tambuchetty palya (TC palya), KG road, Vidhana soudha|19
+250B|Thammenahalli, Central Malleshwaram|20
+290B|Thanisandra, KG road, Vidhana Soudha, Cantonment railway Station|19
+381|Thimmasandra, KG road, Richmond road, Mayohall|17
+31E|Thyagaraja Nagar, Nettakallapaa|8
+243D|Tigalarapalya, Magadi road|4
+58|Timber yard layout, Mysore road|19A
+226J|Thimmappananapalya|19A
+315W|Udaya Nagar, KG road, Richmond road, Mayohall|17
+234E|Ullal Satellite Town, KG road, NR road, Royan circle|19A
+210N|Uttarahalli, KG road, NR road, Ramkrishna Ashram, TR nagar|12
+211J|Vaderahalli, KG road, NR road, HB samaja|12
+328F|Valepura, KG road, Richmond road, Mayohall|17
+334D|Varthur, KG road, Richmond road, Mayohall, Old Airport road|17
+210E|Vasanthapura, KG road, NR road, SB Samaja, Nanda|12
+271E|Veera Sagara, Central, Malleshwaram, IISC (Tata Institute)|22
+43D|Veerabhadra nagar, Hosakerahalli Cross, Sita Circle|9
+171D|Venkatapura BDA complex, BMTC bus depot, Dairy circle|14
+98F|Vidhana Soudha nagar, Sanjay gandhi nagar|21
+269B|Vidyaranyapura, Central, Malleshwaram|22
+314D|Vignana Nagar, KG road, Richmond road, Mayohall, Ulsoor|18
+365D|Vigneshwara Nagar, Magadi road|4
+364V|Vijaya bank Layout, KG road, JC road|13
+61|Vijay Nagar, Magadi road|2
+61D|Vijay Nagar, Magadi road|3
+87|Vijay Nagar East, Hampi nagar, Pipeline road|1
+61E|Vijay Nagar, Maruthi Mandir|3
+315G|Vijanapura, KG road, Richmond road, Mayohall|17
+54E|Vinayaka Nagar, Mysore road, NR road, KG road|19A
+415B|Viswanathanagenahalli, KG road, telephone exchange|25
+146|Vivek Nagar, Vannarpet, Austin Town, Philomina|16
+43A|Vivekananda Nagar, Hanumanth nagar|9
+49A|Vittal nagar, Kalasipalya, Chamarajpet|8
+215P|Vinayaka Nagar|11
+335G|Vydehi Hospital|17
+305L|Wagata, KG road, Richmond road, Mayohall, Ulsoor|17
+296A|Yarappanahalli, KG road, Vidhana Soudha|19
+271H|Yelahanka, Central, Malleshwaram, IISC (Tata Institute)|22
+284D|Yelahanka Satellite Town, Anandrao circle|23
+402D|Yelahanka Satellite Town 4th Phase, Anandrao circle|23
+402B|Yelahanka Satellite Town 5th Phase, Anandrao circle|23
+90|Yeshwantpur|6
+83C|Yeshwantpur, Srirampura|21
+284|Yelahanka, Byatarayanapura|23
+90E|Yeshwantpur railway station|21
+82C|Yeshwantpur, Central, Deviah park|21`;
+
+const ROUTES = RAW.trim().split("\n").map(line => {
+  const [no, dest, plt] = line.split("|");
+  return { no: no.trim(), stops: dest.split(",").map(s => s.trim()).filter(Boolean), plt: (plt || "").trim() };
+});
+const low = s => String(s).trim().toLowerCase();
+const ALL_STOPS = (() => {
+  const seen = new Map();
+  ROUTES.forEach(r => r.stops.forEach(s => { if (!seen.has(low(s))) seen.set(low(s), s); }));
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+})();
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+function routesWithStop(name) {
+  const k = low(name), out = [];
+  for (const r of ROUTES) {
+    const i = r.stops.findIndex(s => low(s) === k);
+    if (i >= 0) out.push({ r, i });
+  }
+  return out;
+}
+
+function legFare(stops) { return Math.min(50, 8 + 2 * stops); }
+function mkLeg(r, i, j) {
+  const n = Math.abs(j - i);
+  return { no: r.no, plt: r.plt, from: r.stops[i], to: r.stops[j], stops: n, fare: legFare(n), r, i, j };
+}
+
+const STOP_ROUTES = (() => {
+  const m = new Map();
+  ROUTES.forEach((r, ri) => r.stops.forEach(st => {
+    const k = low(st);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(ri);
+  }));
+  return m;
+})();
+
+// Fewest-bus search: BFS over routes, changing buses at any shared stop
+function planJourney(from, to) {
+  const fk = low(from), tk = low(to);
+  const starts = STOP_ROUTES.get(fk) || [];
+  if (!starts.length || !STOP_ROUTES.get(tk)) return null;
+
+  const info = new Map(); // routeIndex -> { prev, boardIdx, transferIdx }
+  const queue = [];
+  for (const ri of starts) {
+    const bi = ROUTES[ri].stops.findIndex(s => low(s) === fk);
+    info.set(ri, { prev: null, boardIdx: bi, transferIdx: null });
+    queue.push(ri);
+  }
+
+  let found = -1, targetIdx = -1;
+  for (let q = 0; q < queue.length && found < 0; q++) {
+    const ri = queue[q], R = ROUTES[ri], bi = info.get(ri).boardIdx;
+    const ti = R.stops.findIndex(s => low(s) === tk);
+    if (ti >= 0 && ti !== bi) { found = ri; targetIdx = ti; break; }
+    for (let xi = 0; xi < R.stops.length; xi++) {
+      if (xi === bi) continue;
+      const k = low(R.stops[xi]);
+      for (const rj of STOP_ROUTES.get(k) || []) {
+        if (info.has(rj)) continue;
+        const bj = ROUTES[rj].stops.findIndex(s => low(s) === k);
+        info.set(rj, { prev: ri, boardIdx: bj, transferIdx: xi });
+        queue.push(rj);
+      }
+    }
+  }
+  if (found < 0) return null;
+
+  // Rebuild the chain of buses
+  const chain = [];
+  for (let cur = found; cur !== null; cur = info.get(cur).prev) chain.unshift(cur);
+
+  const legs = chain.map((ri, k) => {
+    const board = info.get(ri).boardIdx;
+    const alight = k < chain.length - 1 ? info.get(chain[k + 1]).transferIdx : targetIdx;
+    return mkLeg(ROUTES[ri], board, alight);
+  });
+  return { legs, cost: legs.reduce((s, l) => s + l.stops, 0) };
+}
+
+function matchStops(q, pool) {
+  const t = low(q);
+  const src = pool || ALL_STOPS;
+  if (!t) return src.slice();
+  const begin = [], word = [], inside = [];
+  for (const s of src) {
+    const l = low(s);
+    if (l.startsWith(t)) begin.push(s);
+    else if (l.split(/[\s,()\/-]+/).some(w => w.startsWith(t))) word.push(s);
+    else if (l.includes(t)) inside.push(s);
+  }
+  return [...begin, ...word, ...inside];
+}
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const suggest = document.getElementById("suggest");
+const phone = document.getElementById("phone");
+
+const state = { mode: "idle", to: null, from: null, plan: null, legs: [], pax: 1, pool: null, code: null, total: 0 };
+
+function now() { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+
+function addRow(side, html, withTicks) {
+  const row = document.createElement("div");
+  row.className = "row " + side;
+  row.innerHTML = `<div class="bubble">${html}<div class="meta">${now()}${withTicks ? ' <span class="ticks">✓✓</span>' : ""}</div></div>`;
+  chat.appendChild(row);
+  scrollDown();
+  return row;
+}
+function sendOut(text) { return addRow("out", esc(text), true); }
+function bot(html, delay = 650) {
+  return new Promise(res => {
+    const t = document.createElement("div");
+    t.className = "row in";
+    t.innerHTML = `<div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+    chat.appendChild(t); scrollDown();
+    setTimeout(() => { t.remove(); addRow("in", html, false); res(); }, delay);
+  });
+}
+function addButtons(buttons) {
+  const row = document.createElement("div");
+  row.className = "row in";
+  row.innerHTML = `<div class="bubble" style="min-width:60%"><div class="btn-row"></div></div>`;
+  const wrap = row.querySelector(".btn-row");
+  buttons.forEach(b => {
+    const btn = document.createElement("button");
+    btn.className = "pill" + (b.primary ? " primary" : "");
+    btn.textContent = b.label;
+    btn.onclick = () => {
+      wrap.querySelectorAll("button").forEach(x => x.disabled = true);
+      b.fn();
+    };
+    wrap.appendChild(btn);
+  });
+  chat.appendChild(row); scrollDown();
+}
+
+function setInput(on, placeholder) {
+  input.disabled = !on; sendBtn.disabled = !on;
+  input.placeholder = placeholder || "Message";
+  if (on) input.focus();
+}
+
+function openSearch(kind, pool) {
+  state.mode = kind; state.pool = pool || null;
+  input.value = "";
+  setInput(true, kind === "to" ? "Search destination stop" : kind === "from" ? "Search boarding stop" : "Choose drop-off stop");
+  closeSuggest();
+}
+function notFoundText() {
+  const what = state.mode === "to" ? "destination" : state.mode === "from" ? "boarding point" : "stop";
+  return `Could not find your ${what}. Please check the spelling.`;
+}
+function closeSuggest() { suggest.hidden = true; suggest.innerHTML = ""; }
+
+function renderSuggest(q) {
+  if (!q.trim()) { closeSuggest(); return; }
+  const list = matchStops(q, state.pool);
+  const label = state.mode === "to" ? "Destination stops" : state.mode === "from" ? "Boarding stops" : "Drop-off stops";
+  if (!list.length) {
+    suggest.innerHTML = `<div class="sug-empty">${notFoundText()}</div>`;
+  } else {
+    suggest.innerHTML = `<div class="sug-label">${label} · ${list.length}</div>` +
+      list.map(s => `<button class="sug" data-s="${esc(s)}"><span class="sug-name">${esc(s)}</span><small>${routesWithStop(s).length} routes</small></button>`).join("");
+  }
+  suggest.hidden = false;
+}
+
+suggest.addEventListener("click", e => {
+  const b = e.target.closest(".sug");
+  if (b) pick(b.dataset.s);
+});
+
+input.addEventListener("input", () => {
+  if (state.mode === "to" || state.mode === "from" || state.mode === "drop") renderSuggest(input.value);
+});
+
+function submit() {
+  const text = input.value.trim();
+  if (!text || input.disabled) return;
+  input.value = "";
+  if (state.mode === "pax") {
+    const n = parseInt(text, 10);
+    if (!(n >= 1 && n <= 10)) { bot("Please enter a number between 1 and 10."); return; }
+    sendOut(String(n));
+    state.pax = n;
+    setInput(false);
+    showAmount();
+    return;
+  }
+  if (state.mode === "to" || state.mode === "from" || state.mode === "drop") {
+    const m = matchStops(text, state.pool);
+    if (m.length) pick(m[0]);
+    else bot(notFoundText());
+  }
+}
+sendBtn.addEventListener("click", submit);
+input.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+
+function pick(name) {
+  if (state.mode === "to") {
+    state.to = name;
+    closeSuggest();
+    sendOut(name);
+    state.mode = "busy"; setInput(false);
+    bot("Great. Now choose your boarding stop.").then(() => openSearch("from"));
+    return;
+  }
+  if (state.mode === "from") {
+    state.from = name;
+    closeSuggest();
+    sendOut(name);
+    state.mode = "busy"; setInput(false);
+    const plan = planJourney(state.from, state.to);
+    if (!plan) {
+      bot("No BMTC route connects these two stops in the current data. Please choose a different boarding stop.")
+        .then(() => openSearch("from"));
+      return;
+    }
+    state.plan = plan;
+    bot("Checking the best route for you…", 500).then(showOption);
+    return;
+  }
+  if (state.mode === "drop") {
+    closeSuggest();
+    sendOut(name);
+    state.mode = "busy"; setInput(false);
+    const leg = state.legs[0];
+    const idx = leg.r.stops.findIndex(s => low(s) === low(name));
+    state.legs = [mkLeg(leg.r, leg.i, idx)];
+    bot(`You will get down at <strong>${esc(name)}</strong>.`).then(askPassengers);
+  }
+}
+
+function showOption() {
+  const p = state.plan, L = p.legs, n = L.length;
+  const lines = L.map((l, k) =>
+    k < n - 1
+      ? `Board bus <strong>${l.no}</strong> from <strong>${esc(l.from)}</strong> and get off at <strong>${esc(l.to)}</strong> to change.`
+      : `Board bus <strong>${l.no}</strong> from <strong>${esc(l.from)}</strong> to reach <strong>${esc(state.to)}</strong>.`
+  );
+  const html = (n > 1 ? `You need ${n} buses for this journey.<br><br>` : "") +
+    lines.join("<br><br>") + `<br><br>Do you want to proceed to ${esc(state.to)}?`;
+  const noLabel = n > 1 ? `No, I'll get down at ${L[0].to}` : "No, I'll get down at a different stop";
+  bot(html).then(() => addButtons([
+    { label: "Yes, proceed", primary: true, fn: () => chooseOption(true) },
+    { label: noLabel, fn: () => chooseOption(false) }
+  ]));
+}
+
+function chooseOption(proceed) {
+  const p = state.plan, L = p.legs;
+  sendOut(proceed ? "Yes, proceed" : (L.length > 1 ? `No, I'll get down at ${L[0].to}` : "No, I'll get down at a different stop"));
+  if (proceed) {
+    state.legs = L;
+    askPassengers();
+    return;
+  }
+  if (L.length > 1) {
+    state.legs = [L[0]];
+    bot(`Okay, you will get down at <strong>${esc(L[0].to)}</strong>.`).then(askPassengers);
+    return;
+  }
+  const leg = L[0];
+  const lo = Math.min(leg.i, leg.j) + 1, hi = Math.max(leg.i, leg.j) - 1;
+  let pool = [];
+  if (hi >= lo) {
+    const between = leg.r.stops.slice(lo, hi + 1);
+    pool = (leg.j > leg.i ? between : between.slice().reverse());
+  }
+  state.legs = [leg];
+  if (!pool.length) {
+    bot("There are no stops on this bus between your boarding point and destination, so you'll ride to the destination.").then(askPassengers);
+    return;
+  }
+  state.mode = "busy";
+  bot("Choose the stop where you'll get down.").then(() => openSearch("drop", pool));
+}
+
+function askPassengers() {
+  state.mode = "busy";
+  bot("How many passengers are travelling?").then(() => {
+    state.mode = "pax";
+    setInput(true, "Enter number of passengers");
+  });
+}
+
+function showAmount() {
+  const pax = state.pax;
+  const total = state.legs.reduce((s, l) => s + l.fare * pax, 0);
+  state.total = total;
+  const lines = state.legs.map(l =>
+    `<div class="leg">Bus <strong>${l.no}</strong><br><span class="sub">${esc(l.from)} → ${esc(l.to)}</span><br>₹${l.fare} × ${pax} = <strong>₹${l.fare * pax}</strong></div>`
+  ).join("");
+  bot(`Fare summary:${lines}<div class="sub" style="margin-top:12px">Total amount</div><div class="total">₹${total}</div>`)
+    .then(() => addButtons([{ label: `Pay ₹${total}`, primary: true, fn: startPayment }]));
+}
+
+const GP_LOGO = `<img alt="Google Pay" src="data:image/png;base64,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">`;
+document.getElementById("notifIco").innerHTML = GP_LOGO;
+
+const notif = document.getElementById("notif");
+const gpay = document.getElementById("gpay");
+const pinScreen = document.getElementById("pin");
+let pinEntry = "";
+
+function startPayment() {
+  sendOut(`Pay ₹${state.total}`);
+  document.getElementById("notifAmt").textContent = `₹${state.total}`;
+  document.getElementById("notifTime").textContent = now();
+  bot("Check your Google Pay notification to complete the payment.", 500).then(() => {
+    setTimeout(() => notif.classList.add("show"), 300);
+  });
+}
+
+notif.addEventListener("click", () => {
+  notif.classList.remove("show");
+  document.getElementById("gpAmount").textContent = `₹${state.total}`;
+  document.getElementById("gpNote").textContent = `Bus fare · ${state.legs.length > 1 ? "2 buses" : "1 bus"} · ${state.pax} passenger${state.pax > 1 ? "s" : ""}`;
+  gpay.classList.add("show");
+});
+document.getElementById("gpBack").onclick = () => {
+  gpay.classList.remove("show");
+  setTimeout(() => notif.classList.add("show"), 300);
+};
+document.getElementById("gpPay").onclick = () => {
+  pinEntry = "";
+  renderDots();
+  document.getElementById("pinSub").textContent = `to pay ₹${state.total} to BMTC Elli Bus`;
+  pinScreen.classList.add("show");
+};
+document.getElementById("pinBack").onclick = () => pinScreen.classList.remove("show");
+
+const KEYS = ["1","2","3","4","5","6","7","8","9","","0","del"];
+const keypad = document.getElementById("keypad");
+KEYS.forEach(k => {
+  const b = document.createElement("button");
+  if (k === "") { b.className = "key empty"; b.disabled = true; }
+  else if (k === "del") { b.className = "key del"; b.textContent = "⌫"; b.setAttribute("aria-label", "Delete"); b.onclick = () => { pinEntry = pinEntry.slice(0, -1); renderDots(); }; }
+  else { b.className = "key"; b.textContent = k; b.onclick = () => pressDigit(k); }
+  keypad.appendChild(b);
+});
+
+function renderDots() {
+  document.querySelectorAll("#dots .dot").forEach((d, i) => d.classList.toggle("on", i < pinEntry.length));
+}
+
+function pressDigit(d) {
+  if (pinEntry.length >= 4) return;
+  pinEntry += d;
+  renderDots();
+  if (pinEntry.length === 4) processPayment();
+}
+
+function processPayment() {
+  const proc = document.getElementById("proc");
+  const spinner = document.getElementById("spinner");
+  const check = document.getElementById("doneCheck");
+  const text = document.getElementById("procText");
+  const sub = document.getElementById("procSub");
+  proc.classList.add("show");
+  spinner.style.display = "block"; check.style.display = "none";
+  text.textContent = "Processing payment…"; sub.textContent = "Please wait";
+  setTimeout(() => {
+    spinner.style.display = "none";
+    check.style.display = "flex";
+    text.textContent = "Payment processed";
+    sub.textContent = `₹${state.total} paid to BMTC Elli Bus`;
+    setTimeout(() => {
+      proc.classList.remove("show");
+      pinScreen.classList.remove("show");
+      gpay.classList.remove("show");
+      pinEntry = "";
+      renderDots();
+      bot("Payment received.").then(issueTicket);
+    }, 1400);
+  }, 1800);
+}
+
+function journeyCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = "BMTC-";
+  for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+function issueTicket() {
+  state.code = journeyCode();
+  const dateStr = new Date().toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" });
+  const legsHtml = state.legs.map(l =>
+    `<div class="leg"><strong>Bus ${l.no}</strong> (Platform ${l.plt})<br>` +
+    `Board at: ${esc(l.from)}<br>Get off at: ${esc(l.to)}<br>` +
+    `₹${l.fare} × ${state.pax} = <strong>₹${l.fare * state.pax}</strong></div>`
+  ).join("");
+  const change = "";
+  const html = `<strong>Your ticket is confirmed</strong>
+    <div class="ticket">
+      <div>Journey code</div>
+      <div class="code">${state.code}</div>
+      <div>${dateStr} · ${state.pax} passenger${state.pax > 1 ? "s" : ""}</div>
+      <div style="margin-top:8px"><strong>From:</strong> ${esc(state.from)}<br><strong>To:</strong> ${esc(state.to)}</div>
+      ${change}
+      ${legsHtml}
+      <div class="sub" style="margin-top:12px">Total paid</div>
+      <div class="total" style="font-size:60px">₹${state.total}</div>
+      <div>Status: Paid via Google Pay</div>
+    </div>
+    <div style="text-align:center;margin-top:16px"><img alt="Ticket QR code" src="data:image/png;base64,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" style="width:260px;height:260px;border-radius:12px;background:#fff"></div>
+    Thank you for travelling with BMTC! Have a safe journey.`;
+  bot(html, 900).then(() => {
+    state.mode = "busy";
+    addButtons([{ label: "New booking", primary: true, fn: newBooking }]);
+  });
+}
+
+function newBooking() {
+  sendOut("New booking");
+  Object.assign(state, { to: null, from: null, plan: null, legs: [], pax: 1, pool: null, code: null, total: 0 });
+  bot("Hello again! Where would you like to go today? Start typing a destination stop.").then(() => openSearch("to"));
+}
+
+bot("Hello! Welcome aboard Elli Bus. Where would you like to go today? Start typing a destination stop.", 400)
+  .then(() => openSearch("to"));
+
+function fitPhone() {
+  const w = window.innerWidth, h = window.innerHeight;
+  if (w <= 600) {
+    phone.classList.add("native");
+    phone.style.transform = "";
+  } else {
+    phone.classList.remove("native");
+    const s = Math.min((w * 0.96) / 1080, (h * 0.96) / 1920);
+    phone.style.transform = `scale(${s})`;
+  }
+}
+window.addEventListener("resize", fitPhone);
+fitPhone();
+</script>
+</body>
+</html>
